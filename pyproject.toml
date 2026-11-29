@@ -1,0 +1,25 @@
+[project]
+name = "harbor-pumpkin"
+version = "0.1.0"
+description = "Run native Pumpkin workflows from Harbor: `harbor run -e pumpkin -a pumpkin[:<agent>]`."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+requires-python = ">=3.12"
+dependencies = ["harbor>=0.27.0"]
+
+[project.scripts]
+pumpkin-harbor-tasks = "harbor_pumpkin.tasks:main"
+
+[dependency-groups]
+dev = ["pytest>=8.4.2", "pytest-asyncio>=1.2.0"]
+
+[build-system]
+requires = ["uv_build>=0.10.8,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "harbor_pumpkin"
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"

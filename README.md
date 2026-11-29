@@ -1,0 +1,82 @@
+# harbor-pumpkin
+
+Run native [Pumpkin](https://github.com/FrontierCS/Pumpkin) `.star` workflows from
+[Harbor](https://github.com/harbor-framework/harbor). Harbor schedules the trials: datasets,
+concurrency, retries, `result.json` and job summaries. Pumpkin runs each trial exactly as
+`pumpkin run` would, including its sandboxes, agents, train calls, leases, runners, final call,
+providers and record.
+
+```bash
+uv tool install 'harbor[pumpkin]'
+pumpkin-harbor-tasks ../FrontierCS-2 ./fcs-tasks --arg deadline_seconds=3600
+harbor run -p ./fcs-tasks -n 8 -e pumpkin -a pumpkin --ak agent=claude-code -m anthropic/claude-sonnet-5-5
+harbor run -p ./fcs-tasks/binary_fuse_filter -e pumpkin -a pumpkin --ak agent=reference
+```
+
+To compare several agents in one job, list `{"name": "pumpkin", "kwargs": {"agent": "claude-code"}}`,
+`{"name": "pumpkin", "kwargs": {"agent": "codex"}}` and so on in `agents`. Harbor's summaries tell
+them apart as `pumpkin:<agent>`.
+
+You don't need `--verifier` or `--skip-credential-checks`. Model keys stay in Pumpkin's own
+`~/.config/pumpkin/pumpkin.toml`, which you can change with `--ek config=<path>`.
+
+## A task
+
+```text
+<task>/
+├── task.toml               # timeouts; [environment] network_mode = "no-network"
+├── instruction.md          # shown in Harbor's viewer
+├── environment/pumpkin.toml
+└── tests/test.sh           # placeholder; -e pumpkin answers it
+```
+
+```toml
+# environment/pumpkin.toml
+workflow = "/abs/or/relative/to/environment/tasks/x/task.star"
+rewards = ["score"]          # optional: the final call's values to use as rewards (default: every number)
+[args]                       # optional: default `--arg k=v`
+agent = "claude-code"
+[agents]                     # optional: aliases for --ak agent=<name> (built in: oracle = "reference")
+```
+
+Put `rewards` above `[args]`: a key below a TOML table header belongs to that table.
+
+## Options
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `--ek config=` | `~/.config/pumpkin/pumpkin.toml` | Pumpkin's configuration (Docker, Modal, EC2, controller) |
+| `--ek binary=` | `$PUMPKIN_BIN`, then the repository's `./pumpkin` launcher, then the pinned release | the `pumpkin` to run |
+| `--ek capacity_wait_sec=` | `3600` | how long to retry while the local provider has no room |
+| `--ak agent=` | the task's `[args]` | the workflow's `agent` arg, passed verbatim unless aliased; `agent_info.name` becomes `pumpkin:<agent>` |
+| `-m p/model` / `--ak model=` | | the workflow's `model` arg (`-m` without its `provider/`) |
+| `--effort` / `--ak effort=` | | the workflow's `effort` arg |
+| `--ak args=k=v,k2=v2` | | any other workflow args (or a JSON object) |
+
+The args are merged in this order, and later sources win: the `.star` defaults, then
+`pumpkin.toml` `[args]`, then `-m`, then `--ak args`, then `--ak agent/model/effort`. An empty value keeps the workflow's own default.
+
+## How a trial maps onto one run
+
+1. `PumpkinAgent.run()` starts `pumpkin run --wait --outcome`, and returns when Pumpkin reports
+   "the work phase ended". Harbor's agent timeout therefore covers only the agents' work.
+2. Harbor's default verifier runs `tests/test.sh`. The environment answers that call: it waits
+   for the same run's final call, then writes `verifier/reward.json` and `verifier/result.json`
+   (every value the final call returned). It also copies the final job into `verifier/pumpkin/`.
+3. The agents' `log/` and `out/` are copied to `agent/[<role>/]`, the submission is unpacked to
+   `artifacts/`, and the record stays at `pumpkin/<run id>/`. You can open it with
+   `pumpkin view --runs <trial>/pumpkin`.
+4. `stop()` runs `pumpkin cancel` on any run that hasn't ended, such as after Ctrl-C, a timeout
+   or `--disable-verification`.
+
+| Outcome | Harbor |
+| --- | --- |
+| `finished`, verdict `returned` | rewards |
+| an agent's `work_end` is `deadline` | `AgentTimeoutError`; the reward is still recorded |
+| an agent's `work_end` is `agent_exited` with a nonzero status | `NonZeroAgentExitCodeError`; the reward is still recorded |
+| an agent's `work_end` is `agent_failed`, or the run is `failed` or `interrupted` | `PumpkinRunError` |
+| verdict `no_submission` | no reward (`RewardFileNotFoundError`); `verifier/test-stdout.txt` says why |
+| verdict `no_result` after a timeout | `VerifierTimeoutError` |
+
+In controller mode, `pumpkin cancel` reads only `~/.config/pumpkin/pumpkin.toml`, because
+Pumpkin's `cancel` has no `--config`.
