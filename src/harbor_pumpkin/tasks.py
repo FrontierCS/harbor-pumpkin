@@ -9,11 +9,14 @@ import re
 from pathlib import Path
 from typing import Any
 
+from harbor_pumpkin.timeouts import DEADLINE_ARG, STARTUP_MARGIN_SEC
 from harbor_pumpkin.workflow import FILE_NAME
 
-DEADLINE_ARG = "deadline_seconds"
-# Room for image builds and sandbox startup before the workflow's deadline counts.
-STARTUP_MARGIN_SEC = 300.0
+# Harbor's timeouts are backstops: Pumpkin bounds the agents' work by the run's deadline and the
+# final call by its own timeout. Without a given deadline the workflow's default holds (5 hours
+# in FrontierCS-2), and FrontierCS-2's slowest judges take 4 hours.
+DEFAULT_AGENT_TIMEOUT_SEC = 24 * 3600.0
+DEFAULT_VERIFIER_TIMEOUT_SEC = 6 * 3600.0
 TEST_SH = """#!/bin/sh
 # Rewards come from the Pumpkin workflow's final call; `-e pumpkin` answers this script.
 exit 0
@@ -96,7 +99,9 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--arg", action="append", default=[], metavar="KEY=VALUE")
     parser.add_argument("--reward", action="append", metavar="KEY")
     parser.add_argument("--agent-timeout-sec", type=float, default=None)
-    parser.add_argument("--verifier-timeout-sec", type=float, default=600.0)
+    parser.add_argument(
+        "--verifier-timeout-sec", type=float, default=DEFAULT_VERIFIER_TIMEOUT_SEC
+    )
     options = parser.parse_args(argv)
 
     args: dict[str, Any] = {}
@@ -111,7 +116,7 @@ def main(argv: list[str] | None = None) -> None:
         agent_timeout = (
             float(deadline) + STARTUP_MARGIN_SEC
             if isinstance(deadline, int | float)
-            else 3600.0
+            else DEFAULT_AGENT_TIMEOUT_SEC
         )
     tasks_dir = options.workflow_repo / "tasks"
     names = options.tasks or sorted(

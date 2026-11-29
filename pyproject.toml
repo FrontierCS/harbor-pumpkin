@@ -1,6 +1,6 @@
 [project]
 name = "harbor-pumpkin"
-version = "0.1.0"
+version = "0.1.1"
 description = "Run native Pumpkin workflows from Harbor: `harbor run -e pumpkin -a pumpkin[:<agent>]`."
 readme = "README.md"
 license = "Apache-2.0"

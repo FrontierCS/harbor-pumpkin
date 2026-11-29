@@ -81,6 +81,13 @@ def run(argv: list[str]) -> int:
         json.dumps({"args": args, "entry": entry, "cwd": os.getcwd()})
     )
     (record / "driver.pid").write_text(str(os.getpid()))
+    given = dict(arg.split("=", 1) for arg in args)
+    (record / "ir.json").write_text(
+        json.dumps({
+            "deadline_seconds": int(given.get("deadline_seconds", "60")),
+            "final": {"timeout_seconds": int(os.environ.get("FAKE_PUMPKIN_FINAL_SEC", "30"))},
+        })
+    )  # fmt: skip
     say(f"run {run_id} records into {record}")
     say(f"run {run_id} started")
     say(

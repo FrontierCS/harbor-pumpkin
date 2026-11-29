@@ -49,7 +49,8 @@ def find_pumpkin(explicit: str | None, workflow_root: Path | None) -> Path:
         (os.environ.get("PUMPKIN_BIN"), "$PUMPKIN_BIN"),
     ):
         if given:
-            path = Path(given).expanduser()
+            # Absolute: `pumpkin` runs in the workflow's repository, not Harbor's directory.
+            path = Path(given).expanduser().absolute()
             if not (path.is_file() and os.access(path, os.X_OK)):
                 raise PumpkinNotFoundError(
                     f"{origin} names {path}, which is no executable"

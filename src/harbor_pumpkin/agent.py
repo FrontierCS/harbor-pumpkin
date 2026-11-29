@@ -8,6 +8,9 @@ A workflow's `--arg`s, later winning:
 4. `--ak args=k1=v1,k2=v2` (or a JSON object);
 5. `--ak agent=`, `--ak model=` and `--ak effort=` (or Harbor's `--effort`).
 An arg whose value ends up empty is not passed, so the workflow's default holds.
+
+Where the task's [args] set `deadline_seconds`, Harbor's agent timeout (after its multipliers)
+less the startup margin replaces it, unless `--ak args` sets it.
 """
 
 from __future__ import annotations
@@ -24,6 +27,7 @@ from harbor.models.trial.result import AgentInfo
 from pydantic import Field
 
 from harbor_pumpkin.environment import PumpkinEnvironment, PumpkinUsageError, trial_lock
+from harbor_pumpkin.timeouts import DEADLINE_ARG, deadline_for
 from harbor_pumpkin.workflow import Workflow, arg_text
 
 NAME = "pumpkin"
@@ -107,11 +111,16 @@ class PumpkinAgent(BaseAgent):
     ) -> None:
         _require_pumpkin(environment)
         env = cast(PumpkinEnvironment, environment)
-        await env.run_workflow(self.workflow_args(env.workflow), context)
+        args = self.workflow_args(env.workflow, env.harbor_timeouts().agent_sec)
+        await env.run_workflow(args, context)
 
-    def workflow_args(self, workflow: Workflow) -> dict[str, str]:
+    def workflow_args(
+        self, workflow: Workflow, agent_timeout_sec: float | None = None
+    ) -> dict[str, str]:
         options = self._options
         merged: dict[str, Any] = dict(workflow.args)
+        if DEADLINE_ARG in merged and agent_timeout_sec is not None:
+            merged[DEADLINE_ARG] = deadline_for(agent_timeout_sec)
         if self.model_name:
             merged["model"] = self.model_name.partition("/")[2] or self.model_name
         merged.update(parse_args_option(options.args))

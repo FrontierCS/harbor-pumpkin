@@ -156,6 +156,15 @@ def test_tasks_cli(tmp_path: Path, workflow_repo: Path):
     assert Task(task).name == "pumpkin/demo"
 
 
+def test_tasks_cli_timeouts_are_backstops(tmp_path: Path, workflow_repo: Path):
+    out = tmp_path / "out"
+    make_tasks([str(workflow_repo), str(out)])
+    config = tomllib.loads((out / "demo" / "task.toml").read_text())
+    # No deadline given: the workflow's own bounds the work; Harbor's only backs it up.
+    assert config["agent"]["timeout_sec"] == 24 * 3600.0
+    assert config["verifier"]["timeout_sec"] == 6 * 3600.0
+
+
 def test_tasks_cli_is_installed(tmp_path: Path, workflow_repo: Path):
     script = Path(sys.executable).with_name("pumpkin-harbor-tasks")
     done = subprocess.run(

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 from pathlib import Path
 
 import pytest
@@ -250,3 +251,68 @@ async def test_pumpkin_agents_need_pumpkin_up_front(make_task, trial_config):
     config.environment = EnvironmentConfig(type=EnvironmentType.DOCKER)
     with pytest.raises(PumpkinUsageError, match="requires -e pumpkin, not -e docker"):
         await Trial.create(config)
+
+
+async def test_the_deadline_follows_harbors_agent_timeout(make_task, trial_config):
+    task = make_task(args={"deadline_seconds": 1800}, agent_timeout_sec=2100)
+    trial, _ = await run_trial(trial_config(task))
+    assert argv_of(trial)["deadline_seconds"] == "1800"
+
+    config = trial_config(task)
+    config.trial_name, config.agent_timeout_multiplier = "halved", 0.5
+    trial, result = await run_trial(config)
+    assert result.exception_info is None
+    assert argv_of(trial)["deadline_seconds"] == "750"  # 2100 * 0.5 - 300 for startup
+
+    config = trial_config(task, agent_kwargs={"args": "deadline_seconds=99"})
+    config.trial_name, config.agent_timeout_multiplier = "given", 0.5
+    trial, _ = await run_trial(config)
+    assert argv_of(trial)["deadline_seconds"] == "99"
+
+
+async def test_no_deadline_arg_is_added(make_task, trial_config):
+    trial, _ = await run_trial(trial_config(make_task(agent_timeout_sec=2100)))
+    assert "deadline_seconds" not in argv_of(trial)
+
+
+async def test_a_timeout_too_short_for_a_deadline_is_refused(make_task, trial_config):
+    config = trial_config(
+        make_task(args={"deadline_seconds": 1800}, agent_timeout_sec=2100)
+    )
+    config.agent_timeout_multiplier = 0.1
+    _, result = await run_trial(config)
+    assert result.exception_info
+    assert "leaves no time for the workflow's deadline_seconds" in (
+        result.exception_info.exception_message
+    )
+
+
+async def test_harbor_timeouts_shorter_than_the_runs_are_warned_of(
+    make_task, trial_config, monkeypatch, caplog
+):
+    monkeypatch.setenv("FAKE_PUMPKIN_FINAL_SEC", "900")
+    task = make_task(args={"deadline_seconds": 1800}, agent_timeout_sec=2100)
+    config = trial_config(task, agent_kwargs={"args": "deadline_seconds=3000"})
+    with caplog.at_level(logging.WARNING):
+        _, result = await run_trial(config)
+    assert result.exception_info is None
+    warned = " ".join(r.getMessage() for r in caplog.records)
+    assert "agent timeout (2100s) is shorter than the run's deadline (3000s)" in warned
+    assert (
+        "verifier timeout (60s) is shorter than the final call's timeout (900s)"
+        in warned
+    )
+
+
+async def test_a_relative_jobs_dir_keeps_the_record_in_the_trial(
+    make_task, trial_config, tmp_path, workflow_repo, monkeypatch
+):
+    config = trial_config(make_task())
+    monkeypatch.chdir(tmp_path)
+    config.trials_dir = Path("relative-trials")
+    trial, result = await run_trial(config)
+    assert result.exception_info is None
+    assert result.verifier_result is not None
+    assert (tmp_path / "relative-trials" / config.trial_name / "pumpkin").is_dir()
+    assert record_of(trial).is_dir()
+    assert not (workflow_repo / "relative-trials").exists()

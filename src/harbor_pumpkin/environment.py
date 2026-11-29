@@ -35,11 +35,13 @@ from pydantic import Field
 
 from harbor_pumpkin.binary import find_pumpkin
 from harbor_pumpkin.outcome import Outcome, parse_outcome
+from harbor_pumpkin.timeouts import HarborTimeouts, harbor_timeouts, mismatches
 from harbor_pumpkin.workflow import Workflow, WorkflowConfigError
 
 DEFAULT_CONFIG = "~/.config/pumpkin/pumpkin.toml"
 # What `pumpkin run` says on its standard error, each line after "pumpkin: ".
 _STARTED = re.compile(r"^pumpkin: run (\S+) (?:records into|started)\b")
+_RECORDS_INTO = re.compile(r"^pumpkin: run \S+ records into (.+)$")
 _FOLLOWING = re.compile(r"^pumpkin: following run (\S+), recorded in (.+): ending")
 _WORK_ENDED = re.compile(r"^pumpkin:\s+[\d:]+ the work phase ended$")
 _RECORD_IS = "; its record is "
@@ -94,6 +96,7 @@ class PumpkinEnvironment(BaseEnvironment):
         self._lines: collections.deque[str] = collections.deque(maxlen=400)
         self._stdout = b""
         self._record_said: Path | None = None
+        self._record_dir: Path | None = None
         self._outcome: Outcome | None = None
         self._context: AgentContext | None = None
         self._agent_error_raised = False
@@ -115,7 +118,11 @@ class PumpkinEnvironment(BaseEnvironment):
 
     @property
     def runs_dir(self) -> Path:
-        return self.trial_paths.trial_dir / "pumpkin"
+        # Absolute: `pumpkin` runs in the workflow's repository, not Harbor's directory.
+        return (self.trial_paths.trial_dir / "pumpkin").absolute()
+
+    def harbor_timeouts(self) -> HarborTimeouts:
+        return harbor_timeouts(self.trial_paths.trial_dir, self.environment_dir.parent)
 
     def is_path_mounted(self, environment_path: Any, host_path: Path) -> bool:
         # Everything Harbor would copy out of a sandbox is already on this host, in the record.
@@ -173,6 +180,7 @@ class PumpkinEnvironment(BaseEnvironment):
         await self._start(
             [part for k, v in args.items() for part in ("--arg", f"{k}={v}")]
         )
+        self._warn_of_harbor_timeouts()
         await _first(self._work_ended.wait(), self._follow)
         if self._work_ended.is_set():
             return
@@ -258,10 +266,23 @@ class PumpkinEnvironment(BaseEnvironment):
                     **(self._context.metadata or {}), "pumpkin_run_id": self.run_id
                 }  # fmt: skip
             self._started.set()
+        if match := _RECORDS_INTO.match(text):
+            self._record_dir = Path(match.group(1).strip())
         if _WORK_ENDED.match(text):
             self._work_ended.set()
         if text.startswith("pumpkin: run ") and _RECORD_IS in text:
             self._record_said = Path(text.rpartition(_RECORD_IS)[2].strip())
+
+    def _warn_of_harbor_timeouts(self) -> None:
+        """Says where Harbor would stop the trial before the run itself would."""
+        if self._record_dir is None:
+            return
+        try:
+            ir = json.loads((self._record_dir / "ir.json").read_text())
+        except (OSError, ValueError):
+            return
+        for problem in mismatches(ir, self.harbor_timeouts()):
+            self.logger.warning(problem)
 
     def _tail(self, lines: int = 30) -> str:
         return "\n".join(list(self._lines)[-lines:])
