@@ -11,6 +11,7 @@ from harbor.agents.factory import AgentFactory
 from harbor.environments.base import BaseEnvironment
 from harbor.models.trial.config import AgentConfig
 
+from conftest import needs_registration
 from harbor_pumpkin.agent import PumpkinAgent, parse_args_option
 from harbor_pumpkin.environment import PumpkinEnvironment, PumpkinUsageError
 from harbor_pumpkin.outcome import parse_outcome
@@ -18,6 +19,7 @@ from harbor_pumpkin.tasks import main as make_tasks
 from harbor_pumpkin.workflow import Workflow, WorkflowConfigError
 
 
+@needs_registration
 def test_harbor_makes_the_pumpkin_agent(tmp_path: Path):
     config = AgentConfig(
         name="pumpkin",
@@ -35,6 +37,7 @@ def test_harbor_makes_the_pumpkin_agent(tmp_path: Path):
     assert plain.to_agent_info().name == "pumpkin"
 
 
+@needs_registration
 def test_unknown_agent_options_are_refused():
     with pytest.raises(ValueError, match="Unknown option 'bogus'"):
         AgentFactory.run_preflight(AgentConfig(name="pumpkin", kwargs={"bogus": 1}))

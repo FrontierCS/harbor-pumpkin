@@ -124,7 +124,8 @@ class PumpkinEnvironment(BaseEnvironment):
     def _validate_definition(self) -> None:
         # Before Harbor checks the network policy, which an installed agent would widen.
         agent = trial_lock(self.trial_paths.trial_dir).get("agent", {}).get("name")
-        if agent in AgentName.values() and agent != AgentName.PUMPKIN.value:
+        # "pumpkin", not AgentName.PUMPKIN: Harbor releases before the registration lack it.
+        if agent in AgentName.values() and agent != "pumpkin":
             raise PumpkinUsageError(_misuse(agent))
         self.workflow = Workflow.load(self.environment_dir)
 

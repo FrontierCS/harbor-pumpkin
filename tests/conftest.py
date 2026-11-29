@@ -20,6 +20,27 @@ from harbor_pumpkin.tasks import write_task
 
 FAKE = Path(__file__).with_name("fake_pumpkin.py")
 
+# Harbor releases before the `-e pumpkin` / `-a pumpkin` registration reach the same classes by
+# import path, so the suite runs against either.
+HARBOR_REGISTERS_PUMPKIN = hasattr(EnvironmentType, "PUMPKIN")
+needs_registration = pytest.mark.skipif(
+    not HARBOR_REGISTERS_PUMPKIN, reason="this Harbor does not register -e/-a pumpkin"
+)
+ENV_IMPORT_PATH = "harbor_pumpkin.environment:PumpkinEnvironment"
+AGENT_IMPORT_PATH = "harbor_pumpkin.agent:PumpkinAgent"
+
+
+def agent_config(name: str = "pumpkin", **kwargs: Any) -> AgentConfig:
+    if name == "pumpkin" and not HARBOR_REGISTERS_PUMPKIN:
+        return AgentConfig(import_path=AGENT_IMPORT_PATH, **kwargs)
+    return AgentConfig(name=name, **kwargs)
+
+
+def environment_config(**kwargs: Any) -> EnvironmentConfig:
+    if HARBOR_REGISTERS_PUMPKIN:
+        return EnvironmentConfig(type=EnvironmentType.PUMPKIN, **kwargs)
+    return EnvironmentConfig(import_path=ENV_IMPORT_PATH, **kwargs)
+
 
 @pytest.fixture
 def fake_bin(tmp_path: Path) -> Path:
@@ -87,9 +108,8 @@ def trial_config(tmp_path: Path, fake_bin: Path, pumpkin_config: Path):
             task=TaskConfig(path=task_dir),
             trial_name=f"{task_dir.name}__trial",
             trials_dir=tmp_path / "trials",
-            agent=AgentConfig(name=agent, model_name=model, kwargs=agent_kwargs or {}),
-            environment=EnvironmentConfig(
-                type=EnvironmentType.PUMPKIN,
+            agent=agent_config(agent, model_name=model, kwargs=agent_kwargs or {}),
+            environment=environment_config(
                 kwargs={
                     "config": str(pumpkin_config),
                     "binary": str(fake_bin),
