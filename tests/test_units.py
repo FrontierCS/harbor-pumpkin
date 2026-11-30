@@ -172,3 +172,15 @@ def test_tasks_cli_is_installed(tmp_path: Path, workflow_repo: Path):
     )
     assert done.returncode == 0, done.stderr
     assert (tmp_path / "o" / "demo" / "environment" / "pumpkin.toml").is_file()
+
+
+def test_imports_without_unix_only_modules():
+    # Harbor's Windows CI imports every registered agent and environment.
+    code = (
+        "import sys\n"
+        "for name in ('fcntl', 'termios', 'pwd', 'grp', 'resource'):\n"
+        "    sys.modules[name] = None\n"
+        "import harbor_pumpkin.agent, harbor_pumpkin.environment, harbor_pumpkin.tasks\n"
+    )
+    done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
+    assert done.returncode == 0, done.stderr

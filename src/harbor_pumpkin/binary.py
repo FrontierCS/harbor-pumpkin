@@ -4,7 +4,6 @@ share one install (and its lock)."""
 
 from __future__ import annotations
 
-import fcntl
 import hashlib
 import os
 import platform
@@ -78,6 +77,9 @@ def _installed(pin: Pin) -> Path:
     if _checked(entry, pin):
         return entry
     (cache / "locks").mkdir(parents=True, exist_ok=True)
+    # Here, not at the top: Windows has no fcntl, and Harbor imports every registered agent.
+    import fcntl
+
     with open(cache / "locks" / pin.sha256, "a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         if _checked(entry, pin):
