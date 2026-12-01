@@ -6,19 +6,28 @@ concurrency, retries, `result.json` and job summaries. Pumpkin runs each trial e
 `pumpkin run` would, including its sandboxes, agents, train calls, leases, runners, final call,
 providers and record.
 
+Works with the Harbor on PyPI, through Harbor's import paths:
+
 ```bash
-uv tool install 'harbor[pumpkin]'
+uv pip install harbor harbor-pumpkin
 pumpkin-harbor-tasks ../FrontierCS-2 ./fcs-tasks --arg deadline_seconds=3600
-harbor run -p ./fcs-tasks -n 8 -e pumpkin -a pumpkin --ak agent=claude-code -m anthropic/claude-sonnet-5-5
-harbor run -p ./fcs-tasks/binary_fuse_filter -e pumpkin -a pumpkin --ak agent=reference
+harbor run -p ./fcs-tasks -n 8 \
+  -e harbor_pumpkin.environment:PumpkinEnvironment \
+  -a harbor_pumpkin.agent:PumpkinAgent \
+  --ak agent=claude-code -m anthropic/claude-sonnet-5-5
 ```
 
-To compare several agents in one job, list `{"name": "pumpkin", "kwargs": {"agent": "claude-code"}}`,
-`{"name": "pumpkin", "kwargs": {"agent": "codex"}}` and so on in `agents`. Harbor's summaries tell
+**New here? Start with the [tutorial](docs/tutorial.md).**
+
+To compare several agents in one job, list one `{"import_path": "harbor_pumpkin.agent:PumpkinAgent",
+"kwargs": {"agent": "claude-code"}}` per agent in a job config's `agents`. Harbor's summaries tell
 them apart as `pumpkin:<agent>`.
 
 You don't need `--verifier` or `--skip-credential-checks`. Model keys stay in Pumpkin's own
 `~/.config/pumpkin/pumpkin.toml`, which you can change with `--ek config=<path>`.
+
+A Harbor that registers the short names takes `-e pumpkin -a pumpkin` in place of the import
+paths.
 
 ## A task
 

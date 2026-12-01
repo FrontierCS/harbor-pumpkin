@@ -1,12 +1,16 @@
 [project]
 name = "harbor-pumpkin"
 version = "0.1.2"
-description = "Run native Pumpkin workflows from Harbor: `harbor run -e pumpkin -a pumpkin[:<agent>]`."
+description = "Run native Pumpkin workflows as Harbor trials."
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
 requires-python = ">=3.12"
 dependencies = ["harbor>=0.27.0"]
+
+[project.urls]
+Repository = "https://github.com/FrontierCS/harbor-pumpkin"
+Documentation = "https://github.com/FrontierCS/harbor-pumpkin/blob/main/docs/tutorial.md"
 
 [project.scripts]
 pumpkin-harbor-tasks = "harbor_pumpkin.tasks:main"
