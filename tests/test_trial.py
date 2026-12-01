@@ -1,10 +1,11 @@
-"""Harbor's own `Trial`, unmodified, running a fake `pumpkin` through `-e pumpkin`."""
+"""Harbor's own `Trial`, unmodified, running a fake `pumpkin` in the Pumpkin environment."""
 
 from __future__ import annotations
 
 import asyncio
 import json
 import logging
+import re
 from pathlib import Path
 
 import pytest
@@ -13,7 +14,11 @@ from harbor.models.trial.config import EnvironmentConfig, VerifierConfig
 from harbor.trial.trial import Trial
 
 import harbor_pumpkin.environment as environment_module
-from harbor_pumpkin.environment import PumpkinUsageError
+from harbor_pumpkin.environment import (
+    AGENT_IMPORT_PATH,
+    ENVIRONMENT_IMPORT_PATH,
+    PumpkinUsageError,
+)
 from conftest import run_trial
 
 
@@ -242,14 +247,20 @@ async def test_disabled_verification_cancels_the_judging(
 
 @pytest.mark.parametrize("agent", ["claude-code", "nop", "oracle"])
 async def test_harbors_own_agents_are_refused_up_front(agent, make_task, trial_config):
-    with pytest.raises(PumpkinUsageError, match=f"use -a pumpkin --ak agent={agent} "):
+    with pytest.raises(
+        PumpkinUsageError,
+        match=re.escape(f"use -a {AGENT_IMPORT_PATH} --ak agent={agent} "),
+    ):
         await Trial.create(trial_config(make_task(), agent, model="anthropic/claude-x"))
 
 
 async def test_pumpkin_agents_need_pumpkin_up_front(make_task, trial_config):
     config = trial_config(make_task())
     config.environment = EnvironmentConfig(type=EnvironmentType.DOCKER)
-    with pytest.raises(PumpkinUsageError, match="requires -e pumpkin, not -e docker"):
+    with pytest.raises(
+        PumpkinUsageError,
+        match=re.escape(f"requires -e {ENVIRONMENT_IMPORT_PATH}, not -e docker"),
+    ):
         await Trial.create(config)
 
 

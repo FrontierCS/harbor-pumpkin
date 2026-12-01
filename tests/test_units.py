@@ -13,7 +13,11 @@ from harbor.models.trial.config import AgentConfig
 
 from conftest import needs_registration
 from harbor_pumpkin.agent import PumpkinAgent, parse_args_option
-from harbor_pumpkin.environment import PumpkinEnvironment, PumpkinUsageError
+from harbor_pumpkin.environment import (
+    ENVIRONMENT_IMPORT_PATH,
+    PumpkinEnvironment,
+    PumpkinUsageError,
+)
 from harbor_pumpkin.outcome import parse_outcome
 from harbor_pumpkin.tasks import main as make_tasks
 from harbor_pumpkin.workflow import Workflow, WorkflowConfigError
@@ -47,7 +51,9 @@ async def test_a_pumpkin_agent_needs_a_pumpkin_environment(tmp_path: Path):
     agent = PumpkinAgent(logs_dir=tmp_path)
     environment = MagicMock(spec=BaseEnvironment)
     environment.type.return_value = "docker"
-    with pytest.raises(PumpkinUsageError, match="-a pumpkin requires -e pumpkin"):
+    with pytest.raises(
+        PumpkinUsageError, match=f"requires -e {ENVIRONMENT_IMPORT_PATH}, not -e docker"
+    ):
         await agent.setup(environment)
 
 

@@ -1,4 +1,4 @@
-"""Harbor's `-e pumpkin`: the task's Pumpkin workflow runs as one native `pumpkin run`, which owns
+"""A Harbor environment in which the task's Pumpkin workflow runs as one native `pumpkin run`, which owns
 every sandbox, and Harbor's own trial steps map onto it:
 
 * `PumpkinAgent.run()` calls `run_workflow()`, which starts `pumpkin run --wait --outcome` and
@@ -52,12 +52,17 @@ _FOLLOW_GRACE_SEC = 120
 _CANCEL_TIMEOUT_SEC = 600
 
 
+# What users pass to `harbor run -e` and `-a`.
+ENVIRONMENT_IMPORT_PATH = "harbor_pumpkin.environment:PumpkinEnvironment"
+AGENT_IMPORT_PATH = "harbor_pumpkin.agent:PumpkinAgent"
+
+
 class PumpkinRunError(RuntimeError):
     """A Pumpkin run failed to start, failed, or was interrupted."""
 
 
 class PumpkinUsageError(ValueError):
-    """`-e pumpkin` and `-a pumpkin[:<agent>]` go together."""
+    """The Pumpkin environment and the Pumpkin agent go together."""
 
 
 class PumpkinOptions(EnvironmentOptions):
@@ -131,7 +136,6 @@ class PumpkinEnvironment(BaseEnvironment):
     def _validate_definition(self) -> None:
         # Before Harbor checks the network policy, which an installed agent would widen.
         agent = trial_lock(self.trial_paths.trial_dir).get("agent", {}).get("name")
-        # "pumpkin", not AgentName.PUMPKIN: Harbor releases before the registration lack it.
         if agent in AgentName.values() and agent != "pumpkin":
             raise PumpkinUsageError(_misuse(agent))
         self.workflow = Workflow.load(self.environment_dir)
@@ -507,8 +511,9 @@ def trial_lock(trial_dir: Path) -> dict[str, Any]:
 
 def _misuse(agent: str) -> str:
     return (
-        f"-e pumpkin runs native Pumpkin workflows; use -a pumpkin --ak agent={agent} (or "
-        f"-a pumpkin alone for environment/pumpkin.toml's agent) instead of -a {agent}"
+        f"-e {ENVIRONMENT_IMPORT_PATH} runs native Pumpkin workflows; use "
+        f"-a {AGENT_IMPORT_PATH} --ak agent={agent} (without --ak agent for "
+        f"environment/pumpkin.toml's agent) instead of -a {agent}"
     )
 
 

@@ -1,5 +1,5 @@
 """`harbor-pumpkin-tasks`: a Harbor dataset of a Pumpkin workflow repository's tasks, one Harbor
-task per `tasks/<name>/task.star`, each of which `harbor run -e pumpkin` runs natively."""
+task per `tasks/<name>/task.star`, each of which Harbor runs as one native `pumpkin run`."""
 
 from __future__ import annotations
 
@@ -18,7 +18,8 @@ from harbor_pumpkin.workflow import FILE_NAME
 DEFAULT_AGENT_TIMEOUT_SEC = 24 * 3600.0
 DEFAULT_VERIFIER_TIMEOUT_SEC = 6 * 3600.0
 TEST_SH = """#!/bin/sh
-# Rewards come from the Pumpkin workflow's final call; `-e pumpkin` answers this script.
+# Rewards come from the Pumpkin workflow's final call; the Pumpkin environment answers
+# this script.
 exit 0
 """
 

@@ -26,9 +26,6 @@ them apart as `pumpkin:<agent>`.
 You don't need `--verifier` or `--skip-credential-checks`. Model keys stay in Pumpkin's own
 `~/.config/pumpkin/pumpkin.toml`, which you can change with `--ek config=<path>`.
 
-A Harbor that registers the short names takes `-e pumpkin -a pumpkin` in place of the import
-paths.
-
 ## A task
 
 ```text
@@ -36,7 +33,7 @@ paths.
 ├── task.toml               # timeouts; [environment] network_mode = "no-network"
 ├── instruction.md          # shown in Harbor's viewer
 ├── environment/pumpkin.toml
-└── tests/test.sh           # placeholder; -e pumpkin answers it
+└── tests/test.sh           # placeholder; the environment answers it
 ```
 
 ```toml
@@ -80,7 +77,7 @@ Harbor's timeouts are only backstops:
 - The verifier timeout is 6 hours (`--verifier-timeout-sec`), above FrontierCS-2's slowest
   final call (4 hours).
 
-When a run starts, `-e pumpkin` warns in the trial log if Harbor would stop the trial before the
+When a run starts, the environment warns in the trial log if Harbor would stop the trial before the
 run's own deadline or final call would.
 
 ## How a trial maps onto one run

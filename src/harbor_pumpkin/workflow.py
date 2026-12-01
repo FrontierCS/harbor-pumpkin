@@ -56,7 +56,7 @@ class Workflow:
         path = environment_dir / FILE_NAME
         if not path.is_file():
             raise WorkflowConfigError(
-                f"{path} is missing: an -e pumpkin task names its Pumpkin workflow there "
+                f"{path} is missing: a Pumpkin task names its Pumpkin workflow there "
                 "(harbor-pumpkin-tasks writes it)"
             )
         try:

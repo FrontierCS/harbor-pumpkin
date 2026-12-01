@@ -1,5 +1,5 @@
-"""Harbor's `-a pumpkin`: the agent is whatever the task's Pumpkin workflow runs, chosen by its
-`agent` arg (`--ak agent=<name>`); Harbor's own agents can't run in `-e pumpkin`.
+"""The Harbor agent of a Pumpkin task: whatever the task's Pumpkin workflow runs, chosen by its
+`agent` arg (`--ak agent=<name>`); Harbor's own agents can't run in the Pumpkin environment.
 
 A workflow's `--arg`s, later winning:
 1. the `.star` file's defaults (nothing is passed);
@@ -26,7 +26,13 @@ from harbor.models.agent.context import AgentContext
 from harbor.models.trial.result import AgentInfo
 from pydantic import Field
 
-from harbor_pumpkin.environment import PumpkinEnvironment, PumpkinUsageError, trial_lock
+from harbor_pumpkin.environment import (
+    AGENT_IMPORT_PATH,
+    ENVIRONMENT_IMPORT_PATH,
+    PumpkinEnvironment,
+    PumpkinUsageError,
+    trial_lock,
+)
 from harbor_pumpkin.timeouts import DEADLINE_ARG, deadline_for
 from harbor_pumpkin.workflow import Workflow, arg_text
 
@@ -136,8 +142,8 @@ class PumpkinAgent(BaseAgent):
 
 def _wrong_environment(kind: str) -> str:
     return (
-        f"-a pumpkin requires -e pumpkin, not -e {kind}: the Pumpkin workflow runs its own "
-        "sandboxes"
+        f"-a {AGENT_IMPORT_PATH} requires -e {ENVIRONMENT_IMPORT_PATH}, not -e {kind}: the "
+        "Pumpkin workflow runs its own sandboxes"
     )
 
 
