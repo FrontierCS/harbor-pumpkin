@@ -165,8 +165,9 @@ def test_tasks_cli_timeouts_are_backstops(tmp_path: Path, workflow_repo: Path):
     assert config["verifier"]["timeout_sec"] == 6 * 3600.0
 
 
-def test_tasks_cli_is_installed(tmp_path: Path, workflow_repo: Path):
-    script = Path(sys.executable).with_name("pumpkin-harbor-tasks")
+@pytest.mark.parametrize("name", ["harbor-pumpkin-tasks", "pumpkin-harbor-tasks"])
+def test_tasks_cli_is_installed(tmp_path: Path, workflow_repo: Path, name: str):
+    script = Path(sys.executable).with_name(name)
     done = subprocess.run(
         [script, workflow_repo, tmp_path / "o", "demo"], capture_output=True
     )

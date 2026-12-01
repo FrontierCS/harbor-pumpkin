@@ -98,7 +98,7 @@ def mismatches(ir: dict[str, Any], harbor: HarborTimeouts) -> list[str]:
             f"Harbor's agent timeout ({harbor.agent_sec:.0f}s) is shorter than the run's "
             f"deadline ({deadline:.0f}s) plus {STARTUP_MARGIN_SEC:.0f}s for startup: Harbor may "
             f"stop the trial while the agents work, and then it gets no reward. Pass the "
-            f"workflow's deadline (`pumpkin-harbor-tasks --arg {DEADLINE_ARG}=...`), or raise "
+            f"workflow's deadline (`harbor-pumpkin-tasks --arg {DEADLINE_ARG}=...`), or raise "
             f"--agent-timeout-multiplier"
         )
     final = _number((ir.get("final") or {}).get("timeout_seconds"))

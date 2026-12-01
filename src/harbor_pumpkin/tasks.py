@@ -1,4 +1,4 @@
-"""`pumpkin-harbor-tasks`: a Harbor dataset of a Pumpkin workflow repository's tasks, one Harbor
+"""`harbor-pumpkin-tasks`: a Harbor dataset of a Pumpkin workflow repository's tasks, one Harbor
 task per `tasks/<name>/task.star`, each of which `harbor run -e pumpkin` runs natively."""
 
 from __future__ import annotations
@@ -92,7 +92,7 @@ def write_task(
 
 
 def main(argv: list[str] | None = None) -> None:
-    parser = argparse.ArgumentParser(prog="pumpkin-harbor-tasks", description=__doc__)
+    parser = argparse.ArgumentParser(prog="harbor-pumpkin-tasks", description=__doc__)
     parser.add_argument("workflow_repo", type=Path, help="holds tasks/*/task.star")
     parser.add_argument("out_dir", type=Path, help="the Harbor dataset to write")
     parser.add_argument("tasks", nargs="*", help="task names (default: all)")

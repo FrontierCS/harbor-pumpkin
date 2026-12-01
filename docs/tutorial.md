@@ -43,12 +43,12 @@ harbor-pumpkin picks the `pumpkin` binary in this order:
 
 ## 3. Turn the workflows into a Harbor dataset
 
-A Harbor dataset is a directory of tasks. `pumpkin-harbor-tasks` writes one Harbor task for each
+A Harbor dataset is a directory of tasks. `harbor-pumpkin-tasks` writes one Harbor task for each
 `tasks/<name>/task.star` of a workflow repository:
 
 ```bash
 git clone -b pumpkin https://github.com/FrontierCS/FrontierCS-2
-pumpkin-harbor-tasks FrontierCS-2 ./fcs-tasks --arg deadline_seconds=3600
+harbor-pumpkin-tasks FrontierCS-2 ./fcs-tasks --arg deadline_seconds=3600
 ```
 
 To write only some tasks, list their names after the output directory, for example
@@ -70,7 +70,7 @@ workflow = "/abs/path/FrontierCS-2/tasks/binary_fuse_filter/task.star"
 deadline_seconds = 3600
 ```
 
-`pumpkin-harbor-tasks` takes these options:
+`harbor-pumpkin-tasks` takes these options:
 
 | Option | Meaning |
 | --- | --- |

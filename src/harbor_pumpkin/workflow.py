@@ -57,7 +57,7 @@ class Workflow:
         if not path.is_file():
             raise WorkflowConfigError(
                 f"{path} is missing: an -e pumpkin task names its Pumpkin workflow there "
-                "(pumpkin-harbor-tasks writes it)"
+                "(harbor-pumpkin-tasks writes it)"
             )
         try:
             table = tomllib.loads(path.read_text())

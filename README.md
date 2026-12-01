@@ -10,7 +10,7 @@ Works with the Harbor on PyPI, through Harbor's import paths:
 
 ```bash
 uv pip install harbor harbor-pumpkin
-pumpkin-harbor-tasks ../FrontierCS-2 ./fcs-tasks --arg deadline_seconds=3600
+harbor-pumpkin-tasks ../FrontierCS-2 ./fcs-tasks --arg deadline_seconds=3600
 harbor run -p ./fcs-tasks -n 8 \
   -e harbor_pumpkin.environment:PumpkinEnvironment \
   -a harbor_pumpkin.agent:PumpkinAgent \
@@ -70,7 +70,7 @@ The args are merged in this order, and later sources win: the `.star` defaults, 
 Pumpkin bounds the agents' work by the run's deadline, and the final call by its own timeout.
 Harbor's timeouts are only backstops:
 
-- With `--arg deadline_seconds=<s>`, `pumpkin-harbor-tasks` sets the agent timeout to `<s>` plus
+- With `--arg deadline_seconds=<s>`, `harbor-pumpkin-tasks` sets the agent timeout to `<s>` plus
   300 s for image builds and startup. At run time, Harbor's effective agent timeout, minus those
   300 s, becomes the workflow's `deadline_seconds`: with `deadline_seconds=3600`,
   `--agent-timeout-multiplier 0.25` gives the agents 675 s. `--ak args=deadline_seconds=<s>`
